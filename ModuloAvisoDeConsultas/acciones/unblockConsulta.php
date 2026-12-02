@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_app('includes/restringidoDocente.php');
 $id = $_GET['id'];
 
 require app_path('config/db.php');

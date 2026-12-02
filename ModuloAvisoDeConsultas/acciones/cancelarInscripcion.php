@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_app('includes/restringidoAlumno.php');
 $id = $_POST['id'];
 $legAlumno = $_POST['legAlumno'];
 

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
-require_app('includes/isSessionStarted.php');
+require_app('includes/restringidoAlumno.php');
 
 $idConsulta=$_GET['id'];
 $legajo=$_SESSION['legajo'];

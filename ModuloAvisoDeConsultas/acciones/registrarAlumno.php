@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_app('includes/restringidoAdmin.php');
 $nombreAlumno=$_POST['nombreAlumno'];
 $apellidoAlumno=$_POST['apellidoAlumno'];
 $legajoAlumno=(int) $_POST['legajoAlumno'];
