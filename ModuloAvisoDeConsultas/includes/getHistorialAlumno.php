@@ -4,22 +4,28 @@ require_once __DIR__ . '/paginacion.php';
 require app_path('config/db.php');
 
 $legajo = (int) $_SESSION['legajo'];
-$where = "ac.legajo_alumno = {$legajo} AND ac.cancelada = 0 AND c.fecha_hora < NOW()";
+$filtro = 'ac.legajo_alumno = ? AND ac.cancelada = 0 AND c.fecha_hora < NOW()';
 $Cant_por_Pag = 10;
-$cuenta = mysqli_query($conexion, "SELECT ac.id_consulta FROM alumno_consulta ac JOIN consultas c ON c.id = ac.id_consulta WHERE {$where}") or app_die($conexion);
+$cuentaStmt = $conexion->prepare("SELECT ac.id_consulta FROM alumno_consulta ac JOIN consultas c ON c.id = ac.id_consulta WHERE {$filtro}");
+$cuentaStmt->bind_param('i', $legajo);
+$cuentaStmt->execute() or app_die($conexion);
+$cuenta = $cuentaStmt->get_result();
 $total_registros = mysqli_num_rows($cuenta);
 list($inicio, $pagina, $total_paginas) = paginar($total_registros, $Cant_por_Pag, 'pagina_historial');
 
 echo '<div class="table-responsive"><table class="table table-striped"><thead><tr><th>Materia</th><th>Docente</th><th>Cuándo</th></tr></thead><tbody>';
 
-$resultado = mysqli_query($conexion, "SELECT c.fecha_hora, c.estado, c.motivo, m.nombre_materia, p.nombre, p.apellido
+$lista = $conexion->prepare("SELECT c.fecha_hora, c.estado, c.motivo, m.nombre_materia, p.nombre, p.apellido
     FROM alumno_consulta ac
     JOIN consultas c ON c.id = ac.id_consulta
     JOIN materias m ON m.id = c.id_materia
     JOIN profesores p ON p.legajo = c.id_profesor
-    WHERE {$where}
+    WHERE {$filtro}
     ORDER BY c.fecha_hora DESC
-    LIMIT {$inicio}, {$Cant_por_Pag}") or app_die($conexion);
+    LIMIT ?, ?");
+$lista->bind_param('iii', $legajo, $inicio, $Cant_por_Pag);
+$lista->execute() or app_die($conexion);
+$resultado = $lista->get_result();
 
 $estados = [1 => 'Realizada', 0 => 'Bloqueada', 2 => 'Cancelada'];
 

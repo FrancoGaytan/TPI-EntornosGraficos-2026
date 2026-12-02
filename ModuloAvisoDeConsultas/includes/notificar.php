@@ -3,13 +3,15 @@ require_once __DIR__ . '/mail.php';
 
 function app_notificar_inscriptos(mysqli $conexion, int $idConsulta, string $asunto, string $detalle): int
 {
-    $consulta = "SELECT a.email, a.nombre, m.nombre_materia, c.fecha_hora
+    $consulta = $conexion->prepare('SELECT a.email, a.nombre, m.nombre_materia, c.fecha_hora
         FROM alumno_consulta ac
         JOIN alumnos a ON a.legajo = ac.legajo_alumno
         JOIN consultas c ON c.id = ac.id_consulta
         JOIN materias m ON m.id = c.id_materia
-        WHERE ac.id_consulta = {$idConsulta} AND ac.cancelada = 0";
-    $resultado = mysqli_query($conexion, $consulta) or app_die($conexion);
+        WHERE ac.id_consulta = ? AND ac.cancelada = 0');
+    $consulta->bind_param('i', $idConsulta);
+    $consulta->execute() or app_die($conexion);
+    $resultado = $consulta->get_result();
     $enviados = 0;
     while ($fila = $resultado->fetch_assoc()) {
         $cuando = $fila['fecha_hora'];

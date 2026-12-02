@@ -23,7 +23,9 @@ $codigo = (string) random_int(100000, 999999);
 $hash = password_hash($codigo, PASSWORD_DEFAULT);
 $legajoAlumno = (int) $fila['legajo'];
 
-mysqli_query($conexion, "UPDATE codigos_acceso SET usado = 1 WHERE legajo_alumno = {$legajoAlumno} AND usado = 0") or app_die($conexion);
+$usado = $conexion->prepare('UPDATE codigos_acceso SET usado = 1 WHERE legajo_alumno = ? AND usado = 0');
+$usado->bind_param('i', $legajoAlumno);
+$usado->execute() or app_die($conexion);
 
 $ins = $conexion->prepare('INSERT INTO codigos_acceso (legajo_alumno, codigo_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))');
 $ins->bind_param('is', $legajoAlumno, $hash);

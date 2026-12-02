@@ -13,8 +13,9 @@ if (strlen($motivo) < 5) {
 }
 
 require app_path('config/db.php');
-$motivoSql = $conexion->real_escape_string($motivo);
-$resultado = mysqli_query($conexion, "UPDATE consultas SET estado = 0, motivo = '{$motivoSql}' WHERE id = {$id} AND id_profesor = {$legajo} AND estado = 1") or app_die($conexion);
+$bloqueo = $conexion->prepare('UPDATE consultas SET estado = 0, motivo = ? WHERE id = ? AND id_profesor = ? AND estado = 1');
+$bloqueo->bind_param('sii', $motivo, $id, $legajo);
+$bloqueo->execute() or app_die($conexion);
 
 if ($conexion->affected_rows > 0) {
     app_notificar_inscriptos($conexion, $id, 'Consulta bloqueada', "La consulta fue bloqueada. Motivo: {$motivo}");
