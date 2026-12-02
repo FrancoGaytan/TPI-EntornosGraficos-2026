@@ -6,20 +6,25 @@ require_app('includes/restringidoAlumno.php');
 require app_path('config/db.php');
 
 $legajoAlu = (int) $_SESSION['legajo'];
-$where = "ac.legajo_alumno = $legajoAlu and ac.cancelada = 0 and c.estado = 1 and c.fecha_hora > curdate()";
+$filtro = 'ac.legajo_alumno = ? and ac.cancelada = 0 and c.estado = 1 and c.fecha_hora > curdate()';
 $Cant_por_Pag = 10;
-$cuenta = mysqli_query($conexion, "SELECT ac.id_consulta FROM alumno_consulta AS ac JOIN consultas AS c ON c.id = ac.id_consulta WHERE $where") or app_die($conexion);
+$cuentaStmt = $conexion->prepare("SELECT ac.id_consulta FROM alumno_consulta AS ac JOIN consultas AS c ON c.id = ac.id_consulta WHERE $filtro");
+$cuentaStmt->bind_param('i', $legajoAlu);
+$cuentaStmt->execute() or app_die($conexion);
+$cuenta = $cuentaStmt->get_result();
 $total_registros = mysqli_num_rows($cuenta);
 list($inicio, $pagina, $total_paginas) = paginar($total_registros, $Cant_por_Pag, 'pagina');
 
 echo '<div class="table-responsive"><table class="table table-striped"><thead><tr><th></th><th></th><th>Consulta</th><th>Horario</th></tr></thead><tbody>';
 
-$consultasAlumno = "SELECT * FROM alumno_consulta AS ac
+$lista = $conexion->prepare("SELECT * FROM alumno_consulta AS ac
                     JOIN consultas AS c ON c.id = ac.id_consulta
-                    WHERE $where
+                    WHERE $filtro
                     ORDER BY c.fecha_hora
-                    LIMIT $inicio, $Cant_por_Pag";
-$resultado = mysqli_query($conexion, $consultasAlumno) or app_die($conexion);
+                    LIMIT ?, ?");
+$lista->bind_param('iii', $legajoAlu, $inicio, $Cant_por_Pag);
+$lista->execute() or app_die($conexion);
+$resultado = $lista->get_result();
 
 if ($resultado->num_rows > 0) {
     while($row = $resultado->fetch_assoc()) {
@@ -29,14 +34,18 @@ if ($resultado->num_rows > 0) {
         $hora = $fechaHora -> format('H:i');
         $fecha = $fechaHora -> format('d-m-Y');
 
-        $legProf = $row["id_profesor"];
-        $consulta3="SELECT nombre, apellido FROM profesores WHERE legajo = {$legProf};";
-        $resultado3=mysqli_query($conexion,$consulta3) or app_die($conexion);
+        $legProf = (int) $row["id_profesor"];
+        $consulta3 = $conexion->prepare('SELECT nombre, apellido FROM profesores WHERE legajo = ?');
+        $consulta3->bind_param('i', $legProf);
+        $consulta3->execute() or app_die($conexion);
+        $resultado3 = $consulta3->get_result();
         while($row3 = $resultado3->fetch_assoc()) {
             
-            $idMateria =  $row["id_materia"];
-            $consulta4="SELECT nombre_materia FROM materias WHERE id = {$idMateria};";
-            $resultado4=mysqli_query($conexion,$consulta4) or app_die($conexion);
+            $idMateria = (int) $row["id_materia"];
+            $consulta4 = $conexion->prepare('SELECT nombre_materia FROM materias WHERE id = ?');
+            $consulta4->bind_param('i', $idMateria);
+            $consulta4->execute() or app_die($conexion);
+            $resultado4 = $consulta4->get_result();
             while($row4 = $resultado4->fetch_assoc()) {
                 echo "
                     <tr>

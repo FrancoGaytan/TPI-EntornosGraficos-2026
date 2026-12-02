@@ -23,7 +23,9 @@ if (!$filaCodigo || !password_verify($codigo, $filaCodigo['codigo_hash'])) {
 }
 
 $idCodigo = (int) $filaCodigo['id'];
-mysqli_query($conexion, "UPDATE codigos_acceso SET usado = 1 WHERE id = {$idCodigo}") or app_die($conexion);
+$usado = $conexion->prepare('UPDATE codigos_acceso SET usado = 1 WHERE id = ?');
+$usado->bind_param('i', $idCodigo);
+$usado->execute() or app_die($conexion);
 
 $alu = $conexion->prepare('SELECT legajo, nombre, apellido, email FROM alumnos WHERE legajo = ?');
 $alu->bind_param('i', $legajo);

@@ -18,7 +18,9 @@ if ($mensaje) {
 $fechaString = $fechaHora->format('Y-m-d H:i:s');
 require app_path('config/db.php');
 
-mysqli_query($conexion, "UPDATE consultas SET fecha_hora = '{$fechaString}' WHERE id = {$id} AND id_profesor = {$legajo} AND estado = 1") or app_die($conexion);
+$cambio = $conexion->prepare('UPDATE consultas SET fecha_hora = ? WHERE id = ? AND id_profesor = ? AND estado = 1');
+$cambio->bind_param('sii', $fechaString, $id, $legajo);
+$cambio->execute() or app_die($conexion);
 
 if ($conexion->affected_rows > 0) {
     app_notificar_inscriptos($conexion, $id, 'Consulta reprogramada', 'La consulta cambió de fecha y hora.');

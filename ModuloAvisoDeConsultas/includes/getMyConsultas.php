@@ -4,19 +4,24 @@ require_once __DIR__ . '/paginacion.php';
 require app_path('config/db.php');
 
 $legajoDoc = (int) $_SESSION['legajo'];
-$where = "c.estado != 2 AND c.fecha_hora > CURDATE() AND c.id_profesor = {$legajoDoc}";
 $Cant_por_Pag = 10;
-$cuenta = mysqli_query($conexion, "SELECT c.id FROM consultas c WHERE {$where}") or app_die($conexion);
+$filtro = 'c.estado != 2 AND c.fecha_hora > CURDATE() AND c.id_profesor = ?';
+$cuentaStmt = $conexion->prepare("SELECT c.id FROM consultas c WHERE {$filtro}");
+$cuentaStmt->bind_param('i', $legajoDoc);
+$cuentaStmt->execute() or app_die($conexion);
+$cuenta = $cuentaStmt->get_result();
 $total_registros = mysqli_num_rows($cuenta);
 list($inicio, $pagina, $total_paginas) = paginar($total_registros, $Cant_por_Pag);
 
-$consulta = "SELECT c.*, m.nombre_materia
+$lista = $conexion->prepare("SELECT c.*, m.nombre_materia
     FROM consultas c
     JOIN materias m ON m.id = c.id_materia
-    WHERE {$where}
+    WHERE {$filtro}
     ORDER BY c.fecha_hora
-    LIMIT {$inicio}, {$Cant_por_Pag}";
-$resultado = mysqli_query($conexion, $consulta) or app_die($conexion);
+    LIMIT ?, ?");
+$lista->bind_param('iii', $legajoDoc, $inicio, $Cant_por_Pag);
+$lista->execute() or app_die($conexion);
+$resultado = $lista->get_result();
 
 if ($resultado->num_rows === 0) {
     echo '<p class="consulta-vacia">No tenés consultas próximas.</p>';
@@ -31,11 +36,14 @@ while ($row = $resultado->fetch_assoc()) {
     $id = (int) $row['id'];
     $activa = (int) $row['estado'] === 1;
 
-    $inscriptos = mysqli_query($conexion, "SELECT a.legajo, a.nombre, a.apellido
+    $insStmt = $conexion->prepare('SELECT a.legajo, a.nombre, a.apellido
         FROM alumno_consulta ac
         JOIN alumnos a ON a.legajo = ac.legajo_alumno
-        WHERE ac.id_consulta = {$id} AND ac.cancelada = 0
-        ORDER BY a.apellido, a.nombre") or app_die($conexion);
+        WHERE ac.id_consulta = ? AND ac.cancelada = 0
+        ORDER BY a.apellido, a.nombre');
+    $insStmt->bind_param('i', $id);
+    $insStmt->execute() or app_die($conexion);
+    $inscriptos = $insStmt->get_result();
     $nombres = [];
     while ($alumno = $inscriptos->fetch_assoc()) {
         $nombres[] = '<li>' . app_h($alumno['apellido'] . ', ' . $alumno['nombre']) . ' <span>' . (int) $alumno['legajo'] . '</span></li>';

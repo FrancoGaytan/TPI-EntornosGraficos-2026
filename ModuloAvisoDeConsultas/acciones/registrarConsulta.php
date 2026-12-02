@@ -20,14 +20,19 @@ if ($cupo < 1 || $cupo > 40) {
 }
 
 require app_path('config/db.php');
-$propia = mysqli_query($conexion, "SELECT 1 FROM profesor_materia WHERE legajo_profesor = {$legajo} AND id_materia = {$idMateria}") or app_die($conexion);
+$propiaStmt = $conexion->prepare('SELECT 1 FROM profesor_materia WHERE legajo_profesor = ? AND id_materia = ?');
+$propiaStmt->bind_param('ii', $legajo, $idMateria);
+$propiaStmt->execute() or app_die($conexion);
+$propia = $propiaStmt->get_result();
 if ($propia->num_rows === 0) {
     header('Location: ../regConsulta.php?error=' . urlencode('Solo podés registrar consultas de tus cátedras.'));
     exit();
 }
 
 $fechaString = $fechaHora->format('Y-m-d H:i:s');
-mysqli_query($conexion, "INSERT INTO consultas (fecha_hora, cupo, id_profesor, id_materia) VALUES ('{$fechaString}', {$cupo}, {$legajo}, {$idMateria})") or app_die($conexion);
+$alta = $conexion->prepare('INSERT INTO consultas (fecha_hora, cupo, id_profesor, id_materia) VALUES (?, ?, ?, ?)');
+$alta->bind_param('siii', $fechaString, $cupo, $legajo, $idMateria);
+$alta->execute() or app_die($conexion);
 mysqli_close($conexion);
 
 header('Location: ../misConsultasDoc.php?msg=' . urlencode('La consulta fue agregada correctamente.'));

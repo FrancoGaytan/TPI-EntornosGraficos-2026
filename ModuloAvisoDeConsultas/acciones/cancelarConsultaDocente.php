@@ -13,8 +13,9 @@ if (strlen($motivo) < 5) {
 }
 
 require app_path('config/db.php');
-$motivoSql = $conexion->real_escape_string($motivo);
-mysqli_query($conexion, "UPDATE consultas SET estado = 2, motivo = '{$motivoSql}' WHERE id = {$id} AND id_profesor = {$legajo} AND estado <> 2") or app_die($conexion);
+$baja = $conexion->prepare('UPDATE consultas SET estado = 2, motivo = ? WHERE id = ? AND id_profesor = ? AND estado <> 2');
+$baja->bind_param('sii', $motivo, $id, $legajo);
+$baja->execute() or app_die($conexion);
 
 if ($conexion->affected_rows > 0) {
     app_notificar_inscriptos($conexion, $id, 'Consulta cancelada', "La consulta fue cancelada. Motivo: {$motivo}");

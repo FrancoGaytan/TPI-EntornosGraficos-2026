@@ -4,16 +4,21 @@ require_once __DIR__ . '/paginacion.php';
 require app_path('config/db.php');
 
 $legajoDoc = (int) $_SESSION['legajo'];
-$where = "estado != 2 and fecha_hora < curdate() and id_profesor = {$legajoDoc}";
+$filtro = 'estado != 2 and fecha_hora < curdate() and id_profesor = ?';
 $Cant_por_Pag = 10;
-$cuenta = mysqli_query($conexion, "SELECT id FROM consultas WHERE {$where}") or app_die($conexion);
+$cuentaStmt = $conexion->prepare("SELECT id FROM consultas WHERE {$filtro}");
+$cuentaStmt->bind_param('i', $legajoDoc);
+$cuentaStmt->execute() or app_die($conexion);
+$cuenta = $cuentaStmt->get_result();
 $total_registros = mysqli_num_rows($cuenta);
 list($inicio, $pagina, $total_paginas) = paginar($total_registros, $Cant_por_Pag);
 
 echo '<div class="table-responsive"><table class="table table-striped"><thead><tr><th></th><th></th><th>Consulta</th><th>Horario</th></tr></thead><tbody>';
 
-$consulta = "SELECT * FROM consultas WHERE {$where} ORDER BY fecha_hora DESC LIMIT {$inicio}, {$Cant_por_Pag}";
-$resultado = mysqli_query($conexion, $consulta) or app_die($conexion);
+$lista = $conexion->prepare("SELECT * FROM consultas WHERE {$filtro} ORDER BY fecha_hora DESC LIMIT ?, ?");
+$lista->bind_param('iii', $legajoDoc, $inicio, $Cant_por_Pag);
+$lista->execute() or app_die($conexion);
+$resultado = $lista->get_result();
 
 if ($resultado->num_rows > 0) {
     while($row = $resultado->fetch_assoc()) {
@@ -23,9 +28,11 @@ if ($resultado->num_rows > 0) {
         $fecha = $fechaHora -> format('d-m-Y');
 
 
-        $legProf = $row["id_profesor"];
-        $consulta2="SELECT nombre, apellido FROM profesores WHERE legajo = {$legProf};";
-        $resultado2=mysqli_query($conexion,$consulta2) or app_die($conexion);
+        $legProf = (int) $row["id_profesor"];
+        $consulta2 = $conexion->prepare('SELECT nombre, apellido FROM profesores WHERE legajo = ?');
+        $consulta2->bind_param('i', $legProf);
+        $consulta2->execute() or app_die($conexion);
+        $resultado2 = $consulta2->get_result();
         $row2 = $resultado2->fetch_assoc();
 
         echo "
