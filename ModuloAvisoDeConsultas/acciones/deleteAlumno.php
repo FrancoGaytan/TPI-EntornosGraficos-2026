@@ -1,19 +1,14 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_app('includes/restringidoAdmin.php');
-$legajo = $_GET['legajo'];
 
+$legajo = (int) ($_GET['legajo'] ?? 0);
 require app_path('config/db.php');
 
-$consulta="DELETE FROM alumnos WHERE legajo = $legajo;";
-$resultado = mysqli_query($conexion,$consulta) or app_die($conexion);
-
-if(is_object($resultado))
-    mysqli_free_result($resultado);
-
+$baja = $conexion->prepare('DELETE FROM alumnos WHERE legajo = ?');
+$baja->bind_param('i', $legajo);
+$baja->execute() or app_die($conexion);
 mysqli_close($conexion);
 
-header("Location: ../panelAdminAlumnos.php?msg=".urlencode("El alumno fue eliminado correctamente"));
+header('Location: ../panelAdminAlumnos.php?msg=' . urlencode('El alumno fue eliminado correctamente'));
 exit();
-
-?>
